@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Caisse">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#2f6f62">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Caisse de Lucie</title>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1f2a28;--mute:#6b7773;--main:#2f6f62;--soft:#e3efeb;--line:#e6e2d8;--bad:#b3402f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,sans-serif;
+ padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
+main{max-width:560px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 14px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:22px 0 8px}
+.card{background:var(--card);border-radius:16px;padding:14px;border:1px solid var(--line)}
+label{display:block;font-size:13px;color:var(--mute);margin:12px 0 6px}
+input,select{width:100%;font:inherit;font-size:17px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:10px 14px;font:inherit;color:var(--ink)}
+.chip.on{background:var(--main);border-color:var(--main);color:#fff}
+.amount{font-size:34px;font-weight:700;text-align:center}
+.btn{width:100%;margin-top:18px;padding:16px;border:0;border-radius:14px;background:var(--main);color:#fff;font:600 18px inherit;font-family:inherit}
+.btn.alt{background:var(--soft);color:var(--main);margin-top:10px;font-size:16px}
+.btn.del{background:#f7e4e0;color:var(--bad)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fffdf9;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:10px 0 8px;font:inherit;font-size:12px;color:var(--mute)}
+nav button b{display:block;font-size:22px;font-weight:400}
+nav button.on{color:var(--main);font-weight:600}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.kpi.big{grid-column:span 2;background:var(--main);color:#fff;border:0}
+.kpi small{display:block;font-size:12px;opacity:.75;text-transform:uppercase;letter-spacing:.05em}
+.kpi strong{font-size:30px}
+.row{padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.row .top{display:flex;justify-content:space-between;gap:8px}
+.bar{height:8px;background:var(--soft);border-radius:6px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--main);border-radius:6px}
+.mute{color:var(--mute);font-size:13px}
+.seg{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;opacity:0;transition:.25s;pointer-events:none}
+.toast.show{opacity:1}
+.hid{display:none}
+.hist{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.x{border:0;background:none;color:var(--bad);font-size:20px;padding:6px}
+</style>
+</head>
+<body>
+<main>
+ <section id="v-saisie">
+  <h1>Nouvelle séance</h1>
+  <div class="card">
+   <label>Technique</label><div class="chips" id="techChips"></div>
+   <label>Montant payé (€)</label>
+   <input id="amount" class="amount" type="text" inputmode="decimal" placeholder="0" autocomplete="off">
+   <label>Mode de paiement</label>
+   <div class="chips" id="payChips"></div>
+   <label>Date</label><input id="date" type="date">
+   <label>Note (facultatif)</label><input id="note" type="text" placeholder="Initiales du client, remarque…">
+   <button class="btn" id="save">Enregistrer</button>
+  </div>
+  <h2>Aujourd'hui</h2>
+  <div class="card" id="todayBox"></div>
+ </section>
+
+ <section id="v-bilan" class="hid">
+  <h1>Bilan</h1>
+  <div class="seg chips" id="periods"></div>
+  <div class="kpis" style="margin-top:12px">
+   <div class="kpi big"><small>Chiffre d'affaires</small><strong id="kCA">0 €</strong></div>
+   <div class="kpi"><small>Clients</small><strong id="kN">0</strong></div>
+   <div class="kpi"><small>Panier moyen</small><strong id="kAvg">0 €</strong></div>
+  </div>
+  <h2>Répartition par technique</h2><div class="card" id="byTech"></div>
+  <h2>Modes de paiement</h2><div class="card" id="byPay"></div>
+ </section>
+
+ <section id="v-histo" class="hid">
+  <h1>Historique</h1>
+  <div class="card" id="histo"></div>
+ </section>
+
+ <section id="v-reglages" class="hid">
+  <h1>Réglages</h1>
+  <div class="card">
+   <label>Techniques (une par ligne)</label>
+   <textarea id="techs" rows="6" style="width:100%;font:inherit;font-size:17px;padding:12px;border:1px solid var(--line);border-radius:12px"></textarea>
+   <button class="btn alt" id="saveTechs">Enregistrer la liste</button>
+  </div>
+  <h2>Sauvegarde</h2>
+  <div class="card">
+   <p class="mute" style="margin-top:0">Les données restent sur ce téléphone. Fais une sauvegarde de temps en temps (envoi par mail ou message à toi-même).</p>
+   <button class="btn alt" id="exCsv" style="margin-top:0">Exporter en CSV (Excel)</button>
+   <button class="btn alt" id="exJson">Sauvegarde complète (JSON)</button>
+   <button class="btn alt" id="imp">Restaurer une sauvegarde</button>
+   <input type="file" id="file" accept=".json,application/json" class="hid">
+  </div>
+ </section>
+</main>
+
+<nav>
+ <button data-v="saisie" class="on"><b>＋</b>Séance</button>
+ <button data-v="bilan"><b>◔</b>Bilan</button>
+ <button data-v="histo"><b>≡</b>Historique</button>
+ <button data-v="reglages"><b>⚙︎</b>Réglages</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY='caisse-lucie-v1';
+const PAYS=['Espèces','Virement','Chèque'];
+let db;
+try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!db||!db.sessions)db={techs:['Thérapie manuelle','Massage','Autre'],sessions:[]};
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){toast('Enregistrement impossible !')}};
+const $=id=>document.getElementById(id);
+const eur=n=>n.toLocaleString('fr-FR',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})+' €';
+const iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800)}
+
+let selTech=null,selPay='Espèces',period='mois';
+
+function chips(el,list,sel,cb){el.innerHTML='';list.forEach(x=>{const b=document.createElement('button');b.className='chip'+(x===sel?' on':'');b.textContent=x;b.onclick=()=>cb(x);el.appendChild(b)})}
+function drawForm(){
+ chips($('techChips'),db.techs,selTech,t=>{selTech=t;drawForm()});
+ chips($('payChips'),PAYS,selPay,p=>{selPay=p;drawForm()});
+}
+$('save').onclick=()=>{
+ const a=parseFloat(($('amount').value||'').replace(',','.').replace(/\s/g,''));
+ if(!selTech)return toast('Choisis une technique');
+ if(!(a>=0)||$('amount').value==='')return toast('Indique le montant');
+ db.sessions.push({id:Date.now(),date:$('date').value||iso(new Date()),tech:selTech,amount:a,pay:selPay,note:$('note').value.trim()});
+ persist();$('amount').value='';$('note').value='';toast('Séance enregistrée ✓');drawAll();
+};
+$('date').value=iso(new Date());
+
+function range(p){
+ const now=new Date(),t=iso(now);let from='0000';
+ if(p==='jour')from=t;
+ else if(p==='semaine'){const d=new Date(now);d.setDate(d.getDate()-((d.getDay()+6)%7));from=iso(d)}
+ else if(p==='mois')from=t.slice(0,8)+'01';
+ else if(p==='année')from=t.slice(0,4)+'-01-01';
+ return db.sessions.filter(s=>s.date>=from);
+}
+function drawToday(){
+ const l=range('jour').filter(s=>s.date===iso(new Date()));
+ const ca=l.reduce((a,s)=>a+s.amount,0);
+ $('todayBox').innerHTML=`<div class="top" style="display:flex;justify-content:space-between"><span><b>${l.length}</b> client${l.length>1?'s':''}</span><b>${eur(ca)}</b></div>`;
+}
+function drawBilan(){
+ chips($('periods'),['jour','semaine','mois','année','tout'],period,p=>{period=p;drawBilan()});
+ const l=range(period),n=l.length,ca=l.reduce((a,s)=>a+s.amount,0);
+ $('kCA').textContent=eur(ca);$('kN').textContent=n;$('kAvg').textContent=n?eur(Math.round(ca/n*100)/100):'—';
+ const group=(key,list)=>list.map(k=>{const g=l.filter(s=>s[key]===k);return{k,n:g.length,ca:g.reduce((a,s)=>a+s.amount,0)}});
+ const keys=[...new Set([...db.techs,...l.map(s=>s.tech)])];
+ const render=(rows,id)=>{
+  rows=rows.filter(r=>r.n);
+  $(id).innerHTML=rows.length?rows.sort((a,b)=>b.n-a.n).map(r=>{const pc=Math.round(r.n/n*1000)/10;
+   return`<div class="row"><div class="top"><b>${esc(r.k)}</b><span>${pc} %</span></div><div class="mute">${r.n} client${r.n>1?'s':''} · ${eur(r.ca)}</div><div class="bar"><i style="width:${pc}%"></i></div></div>`}).join(''):'<span class="mute">Rien sur cette période.</span>';
+ };
+ render(group('tech',keys),'byTech');render(group('pay',PAYS),'byPay');
+}
+function drawHisto(){
+ const l=[...db.sessions].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).slice(0,200);
+ $('histo').innerHTML=l.length?l.map(s=>`<div class="row hist"><div><b>${eur(s.amount)}</b> · ${esc(s.tech)}<div class="mute">${s.date.split('-').reverse().join('/')} · ${s.pay}${s.note?' · '+esc(s.note):''}</div></div><button class="x" data-id="${s.id}" aria-label="Supprimer">✕</button></div>`).join(''):'<span class="mute">Aucune séance.</span>';
+ $('histo').querySelectorAll('.x').forEach(b=>b.onclick=()=>{if(confirm('Supprimer cette séance ?')){db.sessions=db.sessions.filter(s=>s.id!=b.dataset.id);persist();drawAll()}});
+}
+function drawAll(){drawForm();drawToday();drawBilan();drawHisto();$('techs').value=db.techs.join('\n')}
+
+$('saveTechs').onclick=()=>{const t=$('techs').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!t.length)return toast('Au moins une technique');db.techs=[...new Set(t)];if(!db.techs.includes(selTech))selTech=null;persist();drawAll();toast('Liste enregistrée ✓')};
+
+function share(name,text,type){
+ const f=new File([text],name,{type});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();
+}
+$('exCsv').onclick=()=>{
+ const rows=[['Date','Technique','Montant','Paiement','Note'],...[...db.sessions].sort((a,b)=>a.date.localeCompare(b.date)).map(s=>[s.date,s.tech,String(s.amount).replace('.',','),s.pay,s.note])];
+ share('caisse-lucie.csv','﻿'+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\n'),'text/csv');
+};
+$('exJson').onclick=()=>share('caisse-lucie-sauvegarde-'+iso(new Date())+'.json',JSON.stringify(db),'application/json');
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!d.sessions||!d.techs)throw 0;if(confirm('Remplacer les données actuelles ('+db.sessions.length+' séances) par la sauvegarde ('+d.sessions.length+') ?')){db=d;persist();drawAll();toast('Restauré ✓')}}catch(x){toast('Fichier invalide')}})};
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+ ['saisie','bilan','histo','reglages'].forEach(v=>$('v-'+v).classList.toggle('hid',v!==b.dataset.v));
+ scrollTo(0,0);
+});
+drawAll();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
