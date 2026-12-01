@@ -107,7 +107,7 @@ textarea{resize:vertical}
   <h2>Détail par prestation</h2><div class="card" id="byPresta"></div>
   <h2>Modes de paiement</h2><div class="card" id="byPay"></div>
   <p class="disc" id="forfaitNote"></p>
-  <p class="disc">Cotisations URSSAF : estimation calculée sur le chiffre d'affaires de la période affichée, au taux défini dans Réglages. Hors impôt sur le revenu.</p>
+  <p class="disc">Cotisations URSSAF : estimation calculée sur le chiffre d'affaires de la période affichée, au taux défini dans Réglages (versement libératoire inclus).</p>
  </section>
 
  <section id="v-histo" class="hid">
@@ -128,7 +128,7 @@ textarea{resize:vertical}
   <div class="card">
    <label>Taux appliqué au chiffre d'affaires (%)</label>
    <input id="taux" type="text" inputmode="decimal">
-   <p class="mute">Taux 2026 en micro-entreprise : 21,2 % pour les prestations de services commerciales ou artisanales (BIC), 25,6 % pour les autres prestations de services (BNC). Un taux réduit s'applique en cas d'ACRE. À vérifier sur ton espace URSSAF.</p>
+   <p class="mute">Taux de Lucie : 28 % = cotisations BNC 25,6 % + contribution à la formation professionnelle 0,2 % + versement libératoire de l'impôt sur le revenu 2,2 %. Modifie le total si l'un d'eux change.</p>
    <button class="btn alt" id="saveTaux" style="margin-top:0">Enregistrer le taux</button>
   </div>
   <h2>Mes informations (factures)</h2>
@@ -240,7 +240,7 @@ function drawBilan(){
  chips($('periods'),['jour','semaine','mois','année','tout'].map(p=>({key:p,html:p==='jour'?"aujourd'hui":p})),period,p=>{period=p;drawBilan()});
  const l=range(period),cl=l.filter(isClient),n=cl.length,ca=l.reduce((a,s)=>a+s.amount,0);
  $('kCA').textContent=eur(ca);$('kN').textContent=n;
- const tx=(db.taux!=null?db.taux:25.6),ur=Math.round(ca*tx)/100;
+ const tx=(db.taux!=null?db.taux:28),ur=Math.round(ca*tx)/100;
  $('kUrLbl').textContent='URSSAF estimé ('+String(tx).replace('.',',')+' %)';$('kUr').textContent=eur(ur);$('kNet').textContent=eur(Math.round((ca-ur)*100)/100);
  $('kAvg').textContent=n?eur(Math.round(cl.reduce((a,s)=>a+s.amount,0)/n*100)/100):'—';
  const rows=(keyf,labelf)=>{const m={};l.forEach(s=>{const k=keyf(s);m[k]=m[k]||{k:labelf?labelf(s):k,n:0,ca:0};if(isClient(s))m[k].n++;m[k].ca+=s.amount});return Object.values(m)};
@@ -297,7 +297,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 
 // ---------- Factures PDF ----------
 const MEF=['name','activity','address','phone','email','siret','tva','cond'];
-function fillMe(){if(document.activeElement!==$('taux'))$('taux').value=String(db.taux!=null?db.taux:25.6).replace('.',',');MEF.forEach(k=>{const e=$('me-'+k);if(e&&document.activeElement!==e)e.value=db.me[k]||''})}
+function fillMe(){if(document.activeElement!==$('taux'))$('taux').value=String(db.taux!=null?db.taux:28).replace('.',',');MEF.forEach(k=>{const e=$('me-'+k);if(e&&document.activeElement!==e)e.value=db.me[k]||''})}
 $('saveTaux').onclick=()=>{const t=parseFloat($('taux').value.replace(',','.'));if(!(t>=0&&t<100))return toast('Taux invalide');db.taux=t;persist();drawBilan();toast('Taux enregistré ✓')};
 $('saveMe').onclick=()=>{MEF.forEach(k=>db.me[k]=$('me-'+k).value.trim());persist();toast('Informations enregistrées ✓')};
 let invSession=null;
